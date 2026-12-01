@@ -1,0 +1,9 @@
+{
+  "name": "302-board-isolated-emulator-checks",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "firebase": "11.10.0",
+    "firebase-tools": "15.37.0"
+  }
+}

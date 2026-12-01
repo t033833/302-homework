@@ -1,0 +1,54 @@
+{
+  "projectId": "demo-302-board",
+  "emulator": "127.0.0.1:8787",
+  "sdkVersion": "11.10.0",
+  "sourcePath": "302-cloud-index.html",
+  "sourceSha256": "18f43785faf4db2516950c927f5ba19445fc46e8079337f90f4a9f134676d424",
+  "sourceUnchangedDuringRun": true,
+  "extractedCodeSha256": "2b05bc13cec01e19171e562aaed22bb15bea95e24b7f87ad04d375f27990ad80",
+  "checkedAt": "2026-12-01T13:47:40.394Z",
+  "scope": "Actual release save()/board adapter code and real Firebase Web SDK transactions against isolated Firestore emulator. DOM is a minimal stub. No production initialization or writes.",
+  "rulesScope": "Emulator default allow-all rules; production authentication/security rules were not tested or changed.",
+  "harnessNote": "Initial node:vm evaluation rejected cross-realm plain objects in the real SDK. Diagnostic confirmed native objects accepted and VM objects rejected. Final harness evaluates unchanged application functions in the host realm; no application change or Firestore transaction fake.",
+  "tests": [
+    {
+      "name": "actual board/save transaction persists teacher plus all parent/code projections; second client receives snapshot",
+      "ok": true,
+      "milliseconds": 1313
+    },
+    {
+      "name": "undo restores an absent record by deleting it and updates persisted parent/code projections",
+      "ok": true,
+      "milliseconds": 232
+    },
+    {
+      "name": "undo restores the exact original missing record and timestamp instead of inventing an unchecked state",
+      "ok": true,
+      "milliseconds": 201
+    },
+    {
+      "name": "protected/completed/already-submitted states and invalid requests perform no transaction or data write",
+      "ok": true,
+      "milliseconds": 68
+    },
+    {
+      "name": "a newer server revision rejects a stale board write without changing any persisted document",
+      "ok": true,
+      "milliseconds": 65
+    },
+    {
+      "name": "two actual SDK clients racing the same revision produce one accepted update and no lost overwrite",
+      "ok": true,
+      "milliseconds": 1023
+    },
+    {
+      "name": "consecutive board checks use acknowledged real transaction revisions before an extra teacher snapshot",
+      "ok": true,
+      "milliseconds": 132
+    }
+  ],
+  "passed": 7,
+  "failed": 0,
+  "emulatorVersion": "1.22.0",
+  "cliVersion": "15.37.0"
+}
