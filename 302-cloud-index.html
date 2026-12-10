@@ -83,8 +83,9 @@ function compactWordItems(records,seatCount,label){const grouped=Array.from({len
 function exportClassNotices(){if(!ready||busy||!ref)return;refreshWordWeeks();const scope=wordWeekScope($('wordWeek').value),items=compactWordItems(wordWeekRecords(rows(),scope),25,student);if(!items.length){alert(scope.label+'目前沒有缺交或待訂正作業，不需列印。可選其他週次或全部週次。');return}if(!confirm('列印 '+scope.label+(scope.range?'（'+scope.range+'）':'')+' 有缺交或待訂正的 '+items.length+' 位學生。此檔案限教師個別發送，勿張貼至班級群組。'))return;downloadClassWord(items,false,scope)}
 $('classWord').onclick=exportClassNotices;
 function labelPages(records,seatCount=25,day='',compact=false){
+ const maxLines=compact?6:4,maxWidth=compact?24:20;
  const groups=Array.from({length:seatCount},()=>[]);
- const wrap=value=>{const result=[];let line='',width=0;for(const ch of Array.from(String(value??'').replace(/\s+/g,' ').trim())){const w=/^[\x20-\x7e]$/.test(ch)?1:2;if(width+w>20&&line){result.push(line);line='';width=0}line+=ch;width+=w}if(line)result.push(line);return result};
+ const wrap=value=>{const result=[];let line='',width=0;for(const ch of Array.from(String(value??'').replace(/\s+/g,' ').trim())){const w=/^[\x20-\x7e]$/.test(ch)?1:2;if(width+w>maxWidth&&line){result.push(line);line='';width=0}line+=ch;width+=w}if(line)result.push(line);return result};
  for(const r of records)if(Number.isInteger(r.i)&&r.i>=0&&r.i<seatCount&&['缺交','待訂正'].includes(r.s))groups[r.i].push(r);
  return groups.flatMap((list,i)=>{
   const pages=[];let lines=[];
@@ -93,8 +94,8 @@ function labelPages(records,seatCount=25,day='',compact=false){
    const date=String(r.t.date||'');const d=new Date(date+'T00:00:00Z');const valid=/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===date;
    const short=valid?(date.slice(0,4)===day.slice(0,4)?date.slice(5):date).replace(/-/g,'/')+'('+ '日一二三四五六'[d.getUTCDay()]+')':date||'未指定日期';
    const task=compact?wrap('□'+(r.s==='缺交'?'未繳':'訂正')+' '+[r.t.subject,r.t.name].filter(Boolean).join('／')):[...wrap('□'+(r.s==='缺交'?'未繳':'訂正')+' '+short),...wrap([r.t.subject,r.t.name].filter(Boolean).join('／'))];
-   if(lines.length&&lines.length+Math.min(4,task.length)>4)flush();
-   for(const line of task){if(lines.length===4)flush();lines.push(line)}
+   if(lines.length&&lines.length+Math.min(maxLines,task.length)>maxLines)flush();
+   for(const line of task){if(lines.length===maxLines)flush();lines.push(line)}
   }
   flush();
   return pages.map((lines,j)=>({seat:i+1,title:'302班 '+String(i+1).padStart(2,'0')+'號'+(pages.length>1?' '+(j+1)+'/'+pages.length:''),lines}));
@@ -148,9 +149,9 @@ function exportClassLabelExcel(){
  const pages=labelPages(wordWeekRecords(rows(),scope),25,day,true);
  if(!pages.length){alert(scope.label+'目前沒有缺交或待訂正作業，不需列印。');return}
  const count=new Set(pages.map(p=>p.seat)).size;
- if(!confirm('精臣手機 40×30 mm：'+scope.label+'，'+count+' 位學生、'+pages.length+' 張標籤。僅匯出座號與作業，請在精臣 App 使用本機資料匯入，勿公開分享或上傳雲端。新版只有「302班」一個文字欄位，每張含座號、分張編號及作業內容，不印日期或星期。請重新匯入，不使用舊的五欄範本，先試印一張。'))return;
+ if(!confirm('精臣手機 40×30 mm：'+scope.label+'，'+count+' 位學生、'+pages.length+' 張標籤。僅匯出座號與作業，請在精臣 App 使用本機資料匯入，勿公開分享或上傳雲端。新版只有「302班」一個文字欄位，每張最多六行作業文字（另有座號），不印日期或星期。請在精臣 App 編輯文字框時調小字級，建議先試約 7–8 pt（若 App 支援 pt），確認完整且清晰。請重新匯入，不使用舊的五欄範本，先試印一張。'))return;
  const blob=new Blob([buildLabelExcel(pages)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='302班_'+scope.label+'_精臣手機40x30_精簡_'+day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ a.href=url;a.download='302班_'+scope.label+'_精臣手機40x30_省紙_'+day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 $('classLabelExcel').onclick=exportClassLabelExcel;
 
