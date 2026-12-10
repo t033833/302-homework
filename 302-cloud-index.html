@@ -121,16 +121,17 @@ function buildLabelExcel(pages){
   const values=[['302班'],...pages.map(p=>[[p.title.replace(/^302班\s*/u,''),...p.lines].join('\n')])];
   const unique=[],index=new Map();
   const shared=value=>{value=clean(value);if(!index.has(value)){index.set(value,unique.length);unique.push(value)}return index.get(value)};
-  const rows=values.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((value,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="s"><v>'+shared(value)+'</v></c>').join('')+'</row>').join('');
+  const rows=values.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((value,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" s="1" t="s"><v>'+shared(value)+'</v></c>').join('')+'</row>').join('');
   const declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const pkg='http://schemas.openxmlformats.org/package/2006/relationships';
   const files=[
-    ['[Content_Types].xml',declaration+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>'],
+    ['[Content_Types].xml',declaration+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>'],
     ['_rels/.rels',declaration+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml',declaration+'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="精臣40x30" sheetId="1" r:id="rId1"/></sheets></workbook>'],
-    ['xl/_rels/workbook.xml.rels',declaration+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'/sharedStrings" Target="sharedStrings.xml"/></Relationships>'],
+    ['xl/_rels/workbook.xml.rels',declaration+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rId3" Type="'+rel+'/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',declaration+'<styleSheet xmlns="'+main+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><sz val="7.5"/><name val="Microsoft JhengHei"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
     ['xl/worksheets/sheet1.xml',declaration+'<worksheet xmlns="'+main+'"><dimension ref="A1:A'+values.length+'"/><cols><col min="1" max="1" width="24" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>'],
     ['xl/sharedStrings.xml',declaration+'<sst xmlns="'+main+'" count="'+values.length+'" uniqueCount="'+unique.length+'">'+unique.map(v=>'<si><t xml:space="preserve">'+escXml(v)+'</t></si>').join('')+'</sst>']
   ];
@@ -149,9 +150,9 @@ function exportClassLabelExcel(){
  const pages=labelPages(wordWeekRecords(rows(),scope),25,day,true);
  if(!pages.length){alert(scope.label+'目前沒有缺交或待訂正作業，不需列印。');return}
  const count=new Set(pages.map(p=>p.seat)).size;
- if(!confirm('精臣手機 40×30 mm：'+scope.label+'，'+count+' 位學生、'+pages.length+' 張標籤。僅匯出座號與作業，請在精臣 App 使用本機資料匯入，勿公開分享或上傳雲端。新版只有「302班」一個文字欄位，每張最多六行作業文字（另有座號），不印日期或星期。請在精臣 App 編輯文字框時調小字級，建議先試約 7–8 pt（若 App 支援 pt），確認完整且清晰。請重新匯入，不使用舊的五欄範本，先試印一張。'))return;
+ if(!confirm('精臣手機 40×30 mm：'+scope.label+'，'+count+' 位學生、'+pages.length+' 張標籤。僅匯出座號與作業，請在精臣 App 使用本機資料匯入，勿公開分享或上傳雲端。新版只有「302班」一個文字欄位，每張最多六行作業文字（另有座號），不印日期或星期。Excel 字級已設為 7.5 pt；若精臣 App 匯入後未沿用字級，請在 App 文字框設定 7.5 pt（若支援此單位），確認完整且清晰。請重新匯入，不使用舊的五欄範本，先試印一張。'))return;
  const blob=new Blob([buildLabelExcel(pages)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='302班_'+scope.label+'_精臣手機40x30_省紙_'+day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ a.href=url;a.download='302班_'+scope.label+'_精臣手機40x30_7.5pt_'+day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 $('classLabelExcel').onclick=exportClassLabelExcel;
 
