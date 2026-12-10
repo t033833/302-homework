@@ -117,7 +117,7 @@ function buildLabelExcel(pages){
   const escXml=s=>clean(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
   const enc=s=>{if(typeof TextEncoder!=='undefined')return new TextEncoder().encode(s);const b=[];for(const c of clean(s)){const x=c.codePointAt(0);if(x<128)b.push(x);else if(x<2048)b.push(192|(x>>6),128|(x&63));else if(x<65536)b.push(224|(x>>12),128|((x>>6)&63),128|(x&63));else b.push(240|(x>>18),128|((x>>12)&63),128|((x>>6)&63),128|(x&63))}return new Uint8Array(b)};
 
-  const values=[['標題','作業第1行','作業第2行','作業第3行','作業第4行'],...pages.map(p=>[p.title,...Array.from({length:4},(_,i)=>p.lines[i]||'')])];
+  const values=[['302班'],...pages.map(p=>[[p.title.replace(/^302班\s*/u,''),...p.lines].join('\n')])];
   const unique=[],index=new Map();
   const shared=value=>{value=clean(value);if(!index.has(value)){index.set(value,unique.length);unique.push(value)}return index.get(value)};
   const rows=values.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((value,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="s"><v>'+shared(value)+'</v></c>').join('')+'</row>').join('');
@@ -130,8 +130,8 @@ function buildLabelExcel(pages){
     ['_rels/.rels',declaration+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml',declaration+'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="精臣40x30" sheetId="1" r:id="rId1"/></sheets></workbook>'],
     ['xl/_rels/workbook.xml.rels',declaration+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'/sharedStrings" Target="sharedStrings.xml"/></Relationships>'],
-    ['xl/worksheets/sheet1.xml',declaration+'<worksheet xmlns="'+main+'"><dimension ref="A1:E'+values.length+'"/><cols><col min="1" max="5" width="24" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>'],
-    ['xl/sharedStrings.xml',declaration+'<sst xmlns="'+main+'" count="'+(values.length*5)+'" uniqueCount="'+unique.length+'">'+unique.map(v=>'<si><t xml:space="preserve">'+escXml(v)+'</t></si>').join('')+'</sst>']
+    ['xl/worksheets/sheet1.xml',declaration+'<worksheet xmlns="'+main+'"><dimension ref="A1:A'+values.length+'"/><cols><col min="1" max="1" width="24" customWidth="1"/></cols><sheetData>'+rows+'</sheetData></worksheet>'],
+    ['xl/sharedStrings.xml',declaration+'<sst xmlns="'+main+'" count="'+values.length+'" uniqueCount="'+unique.length+'">'+unique.map(v=>'<si><t xml:space="preserve">'+escXml(v)+'</t></si>').join('')+'</sst>']
   ];
   const crc=b=>{let c=0xFFFFFFFF;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return (c^0xFFFFFFFF)>>>0};
   const chunks=[],central=[];let offset=0,centralSize=0;
@@ -148,9 +148,9 @@ function exportClassLabelExcel(){
  const pages=labelPages(wordWeekRecords(rows(),scope),25,day);
  if(!pages.length){alert(scope.label+'目前沒有缺交或待訂正作業，不需列印。');return}
  const count=new Set(pages.map(p=>p.seat)).size;
- if(!confirm('精臣手機 40×30 mm：'+scope.label+'，'+count+' 位學生、'+pages.length+' 張標籤。僅匯出座號與作業，請在精臣 App 使用本機資料匯入，勿公開分享或上傳雲端。首次需設定標題及四行文字欄位，先試印一張。'))return;
+ if(!confirm('精臣手機 40×30 mm：'+scope.label+'，'+count+' 位學生、'+pages.length+' 張標籤。僅匯出座號與作業，請在精臣 App 使用本機資料匯入，勿公開分享或上傳雲端。新版只有「302班」一個文字欄位，每張含座號、分張編號及作業內容。請重新匯入，不使用舊的五欄範本，先試印一張。'))return;
  const blob=new Blob([buildLabelExcel(pages)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='302班_'+scope.label+'_精臣手機40x30_'+day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ a.href=url;a.download='302班_'+scope.label+'_精臣手機40x30_單欄_'+day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 $('classLabelExcel').onclick=exportClassLabelExcel;
 
