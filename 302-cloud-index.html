@@ -93,7 +93,7 @@ function labelPages(records,seatCount=25,day='',compact=false){
   for(const r of list.sort((a,b)=>(a.s===b.s?0:a.s==='缺交'?-1:1)||String(a.t.date).localeCompare(String(b.t.date))||String(a.t.subject).localeCompare(String(b.t.subject),'zh-TW'))){
    const date=String(r.t.date||'');const d=new Date(date+'T00:00:00Z');const valid=/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===date;
    const short=valid?(date.slice(0,4)===day.slice(0,4)?date.slice(5):date).replace(/-/g,'/')+'('+ '日一二三四五六'[d.getUTCDay()]+')':date||'未指定日期';
-   const task=compact?wrap('□'+(r.s==='缺交'?'未繳':'訂正')+' '+[r.t.subject,r.t.name].filter(Boolean).join('／')):[...wrap('□'+(r.s==='缺交'?'未繳':'訂正')+' '+short),...wrap([r.t.subject,r.t.name].filter(Boolean).join('／'))];
+   const task=compact?wrap('□'+(r.s==='缺交'?'未繳':'訂正')+String(r.t.name||r.t.subject||'').trim()):[...wrap('□'+(r.s==='缺交'?'未繳':'訂正')+' '+short),...wrap([r.t.subject,r.t.name].filter(Boolean).join('／'))];
    if(lines.length&&lines.length+Math.min(maxLines,task.length)>maxLines)flush();
    for(const line of task){if(lines.length===maxLines)flush();lines.push(line)}
   }
