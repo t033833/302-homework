@@ -44,7 +44,7 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
       <div class="tb-empty-all" hidden><p>這一天還沒有作業。</p><button type="button" class="tb-create">回教師端新增作業</button></div>
       <div class="tb-grid"></div>
       <footer class="tb-footer">
-        <div class="tb-legend"><span><i class="tb-dot" data-tone="pending"></i>尚未登記繳交</span><span><i class="tb-dot" data-tone="submitted"></i>已繳交</span><span><i class="tb-dot" data-tone="correction"></i>待訂正</span><span><i class="tb-dot" data-tone="completed"></i>已完成</span></div>
+        <div class="tb-legend"><span><i class="tb-dot" data-tone="pending"></i>未檢查</span><span><i class="tb-dot" data-tone="submitted"></i>已繳交</span><span><i class="tb-dot" data-tone="missing"></i>缺交</span><span><i class="tb-dot" data-tone="correction"></i>待訂正</span><span><i class="tb-dot" data-tone="completed"></i>已完成</span></div>
         <button type="button" class="tb-undo" disabled>復原上一筆</button>
         <p class="tb-footer-note">「待訂正」與「已完成」會保留原狀態；未勾選不會自動登記為缺交。</p>
       </footer>
@@ -190,7 +190,7 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
       const number = element('span', 'tb-seat-number', String(index + 1));
       const check = element('span', 'tb-seat-check'); check.innerHTML = icons.check; check.hidden = !submitted;
       button.append(number, check);
-      if (PROTECTED_STATUSES.has(status)) button.append(element('span', 'tb-seat-note', status === '待訂正' ? '訂正' : '完成'));
+      button.append(element('span', 'tb-seat-note', status));
       button.addEventListener('click', () => register(task.id, index));
       focusTargets.set(button.dataset.tbFocus, button);
       seats.append(button);
