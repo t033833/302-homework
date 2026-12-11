@@ -17,7 +17,7 @@ export function createCorrectionList({ getState, trigger }) {
     <div class="cl-shell">
       <header class="cl-header">
         <div class="cl-brand"><small class="cl-eyebrow">302 CLASSROOM</small><h2 id="cl-title">待訂正座號清單</h2></div>
-        <div class="cl-heading-actions"><button type="button" class="cl-fullscreen">全螢幕</button><button type="button" class="cl-close" aria-label="關閉待訂正清單" title="關閉待訂正清單">×</button></div>
+        <div class="cl-heading-actions"><button type="button" class="cl-project" aria-pressed="false">投影模式</button><button type="button" class="cl-fullscreen">全螢幕</button><button type="button" class="cl-close" aria-label="關閉待訂正清單" title="關閉待訂正清單">×</button></div>
       </header>
       <div class="cl-toolbar">
         <div class="cl-field"><label for="cl-date">作業日期</label><select id="cl-date"><option value="">全部日期</option></select></div>
@@ -25,7 +25,7 @@ export function createCorrectionList({ getState, trigger }) {
         <span class="cl-sync" role="status"></span>
       </div>
       <section class="cl-overview" aria-label="待訂正統計">
-        <div class="cl-stat"><strong>0</strong><span>位同學待訂正</span></div>
+        <div class="cl-stat"><span class="cl-stat-prefix">目前待訂正：</span><strong>0</strong><span>位</span></div>
         <span class="cl-count-detail" role="status">共 0 項待訂正紀錄</span>
       </section>
       <p class="cl-hint">找到自己的座號，完成下方作業的訂正，再交給老師確認。</p>
@@ -38,7 +38,7 @@ export function createCorrectionList({ getState, trigger }) {
   const find = selector => dialog.querySelector(selector);
   const dateSelect = find('#cl-date'), taskSelect = find('#cl-task');
   const roster = find('.cl-roster'), empty = find('.cl-empty'), sync = find('.cl-sync');
-  let owner = '', date = '', taskId = '', active = false;
+  let owner = '', date = '', taskId = '', active = false, projecting = false;
   let originalOverflow = '', openedFullscreen = false;
   const readable = state => !!(state?.ready && state.owner && state.data);
 
@@ -59,6 +59,10 @@ export function createCorrectionList({ getState, trigger }) {
     close();
     owner = ''; date = ''; taskId = '';
     roster.replaceChildren();
+    projecting = false;
+    dialog.classList.remove('cl-projecting');
+    find('.cl-project').textContent = '投影模式';
+    find('.cl-project').setAttribute('aria-pressed', 'false');
     dateSelect.replaceChildren(new Option('全部日期', ''));
     taskSelect.replaceChildren(new Option('全部作業', ''));
     find('.cl-stat strong').textContent = '0';
@@ -83,24 +87,25 @@ export function createCorrectionList({ getState, trigger }) {
     taskSelect.value = taskId;
     return candidates;
   }
-  function renderStudent(student) {
+  function renderStudent(student, names) {
     const row = element('li', 'cl-student');
-    row.setAttribute('aria-label', `${student.seat} 號，${student.tasks.length} 項作業待訂正`);
+    const rawName = names?.[student.seat - 1];
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+    row.setAttribute('aria-label', `${student.seat} 號${name ? '，' + name : ''}，${student.tasks.length} 項作業待訂正`);
     const seat = element('div', 'cl-seat');
-    seat.append(element('b', '', String(student.seat).padStart(2, '0')), element('small', '', '號'));
+    seat.append(element('b', '', String(student.seat).padStart(2, '0')));
     const work = element('div', 'cl-student-work');
-    const heading = element('div', 'cl-row-heading');
-    heading.append(element('strong', '', `待訂正 ${student.tasks.length} 項`));
+    work.append(element('strong', 'cl-student-name', name || '同學'), element('span', 'cl-student-status', '待訂正'));
+    const detail = element('details', 'cl-details');
+    const summary = element('summary', '', `查看 ${student.tasks.length} 項訂正作業`);
     const list = element('ul', 'cl-task-list');
     for (const task of student.tasks) {
       const item = element('li', 'cl-task');
-      item.append(
-        element('span', 'cl-task-date', validDay(task.date) ? `${task.date.slice(0, 4)} 年 ${dayLabel(task.date)}` : (task.date || '未指定日期')),
-        element('span', 'cl-task-name', [task.subject, task.name].filter(Boolean).join('｜'))
-      );
+      item.append(element('span', 'cl-task-date', validDay(task.date) ? `${task.date.slice(0, 4)} 年 ${dayLabel(task.date)}` : (task.date || '未指定日期')), element('span', 'cl-task-name', [task.subject, task.name].filter(Boolean).join('｜')));
       list.append(item);
     }
-    work.append(heading, list);
+    detail.append(summary, list);
+    work.append(detail);
     row.append(seat, work);
     return row;
   }
@@ -117,8 +122,9 @@ export function createCorrectionList({ getState, trigger }) {
     sync.dataset.state = offline ? 'offline' : state.busy ? 'saving' : 'ready';
     sync.textContent = offline ? '離線中 · 顯示上次同步資料' : state.busy ? '正在同步作業紀錄…' : '已同步作業紀錄';
     find('.cl-stat strong').textContent = String(result.students.length);
+    find('.cl-stat-prefix').textContent = taskId ? '此作業待訂正：' : date ? '所選日期待訂正：' : '目前待訂正：';
     find('.cl-count-detail').textContent = `共 ${result.recordCount} 項待訂正紀錄`;
-    roster.replaceChildren(...result.students.map(renderStudent));
+    roster.replaceChildren(...result.students.map(student => renderStudent(student, state.data.names)));
     roster.hidden = result.students.length === 0;
     empty.hidden = result.students.length > 0;
     const missingTask = taskId && !candidates.some(task => task.id === taskId);
@@ -141,6 +147,7 @@ export function createCorrectionList({ getState, trigger }) {
 
   dateSelect.addEventListener('change', () => { date = dateSelect.value; taskId = ''; refresh(); });
   taskSelect.addEventListener('change', () => { taskId = taskSelect.value; refresh(); });
+  find('.cl-project').addEventListener('click', () => { projecting = !projecting; dialog.classList.toggle('cl-projecting', projecting); find('.cl-project').textContent = projecting ? '結束投影' : '投影模式'; find('.cl-project').setAttribute('aria-pressed', String(projecting)); });
   find('.cl-close').addEventListener('click', close);
   find('.cl-return').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
