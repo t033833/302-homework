@@ -9,7 +9,7 @@ function element(tag, className, text) {
 }
 
 /** A seat-number list; the teacher application remains the sole record owner. */
-export function createCorrectionList({ getState, trigger }) {
+export function createCorrectionList({ getState, trigger, onComplete, onUndo, canUndo }) {
   const dialog = element('dialog', 'cl-dialog');
   dialog.id = 'correctionList';
   dialog.setAttribute('aria-labelledby', 'cl-title');
@@ -28,7 +28,7 @@ export function createCorrectionList({ getState, trigger }) {
         <div class="cl-stat"><span class="cl-stat-prefix">目前待訂正：</span><strong>0</strong><span>位</span></div>
         <span class="cl-count-detail" role="status">共 0 項待訂正紀錄</span>
       </section>
-      <p class="cl-hint">找到自己的座號，完成下方作業的訂正，再交給老師確認。</p>
+      <div class="cl-edit-tools"><button type="button" class="cl-edit" aria-pressed="false">教師訂正登記</button><button type="button" class="cl-undo" disabled>復原上一筆</button><span class="cl-edit-note" role="status"></span></div><p class="cl-hint">找到自己的座號，完成下方作業的訂正，再交給老師確認。</p>
       <ol class="cl-roster" aria-label="待訂正學生座號"></ol>
       <div class="cl-empty" hidden><strong></strong><p></p></div>
       <footer class="cl-footer"><p>老師在作業登記系統確認完成後，清單會同步更新。</p><button type="button" class="cl-return">返回作業登記</button></footer>
@@ -39,12 +39,18 @@ export function createCorrectionList({ getState, trigger }) {
   const dateSelect = find('#cl-date'), taskSelect = find('#cl-task');
   const roster = find('.cl-roster'), empty = find('.cl-empty'), sync = find('.cl-sync');
   let owner = '', date = '', taskId = '', active = false, projecting = false;
+  let editing = false, pending = false, receipt = null, session = 0;
+  const editBtn = find('.cl-edit'), undoBtn = find('.cl-undo'), editNote = find('.cl-edit-note');
+  function setEditing(value){ editing = value; editBtn.setAttribute('aria-pressed',String(value)); editBtn.textContent=value?'結束教師登記':'教師訂正登記'; }
+  function writable(state){return readable(state)&&state.cloudReady===true&&state.online===true&&!state.busy&&!pending;}
+  function editControls(state){editBtn.disabled=projecting||!writable(state)||!onComplete;undoBtn.disabled=projecting||!editing||!writable(state)||!canUndo?.(state,receipt);}
   let originalOverflow = '', openedFullscreen = false;
   const readable = state => !!(state?.ready && state.owner && state.data);
 
   function cleanup() {
     if (!active) return;
     active = false;
+    session++; setEditing(false); receipt=null; pending=false; editNote.textContent='';
     document.body.style.overflow = originalOverflow;
     if (openedFullscreen && document.fullscreenElement === document.documentElement) {
       document.exitFullscreen?.().catch(() => {});
@@ -57,7 +63,7 @@ export function createCorrectionList({ getState, trigger }) {
   }
   function reset() {
     close();
-    owner = ''; date = ''; taskId = '';
+    owner = ''; date = ''; taskId = ''; session++; pending=false; receipt=null; setEditing(false); editNote.textContent='';
     roster.replaceChildren();
     projecting = false;
     dialog.classList.remove('cl-projecting');
@@ -102,8 +108,18 @@ export function createCorrectionList({ getState, trigger }) {
     for (const task of student.tasks) {
       const item = element('li', 'cl-task');
       item.append(element('span', 'cl-task-date', validDay(task.date) ? `${task.date.slice(0, 4)} 年 ${dayLabel(task.date)}` : (task.date || '未指定日期')), element('span', 'cl-task-name', [task.subject, task.name].filter(Boolean).join('｜')));
+      if(editing&&!projecting){
+        const done=element('button','cl-done','確認完成');done.type='button';done.disabled=!writable(getState());
+        done.addEventListener('click',async()=>{
+          if(!editing||projecting||!writable(getState())||!dialog.open)return;
+          if(!confirm(`確認 ${student.seat} 號的「${task.name}」已完成訂正？`))return;
+          const token=session; pending=true; receipt=null; editNote.textContent='正在儲存…'; refresh();
+          try{const result=await onComplete(task.id,student.seat-1);if(token!==session)return; if(result?.ok){receipt=result;editNote.textContent='已完成訂正，可復原上一筆。';}else editNote.textContent='未完成登記，請確認最新資料。';}catch{if(token===session)editNote.textContent='儲存失敗，請重新確認。';}finally{if(token===session){pending=false;refresh();}}
+        });item.append(done);
+      }
       list.append(item);
     }
+    detail.open = editing && !projecting;
     detail.append(summary, list);
     work.append(detail);
     row.append(seat, work);
@@ -116,6 +132,8 @@ export function createCorrectionList({ getState, trigger }) {
     if (owner && owner !== state.owner) { reset(); return; }
     if (!dialog.open) return;
     const tasks = (Array.isArray(state.data.tasks) ? state.data.tasks : []).filter(task => task && typeof task.id === 'string');
+    editControls(state);
+    if(state.busy||pending){sync.dataset.state='saving';sync.textContent='正在同步作業紀錄…';roster.querySelectorAll('.cl-done').forEach(b=>b.disabled=true);return;}
     const candidates = renderFilters(tasks);
     const result = correctionRoster(state.data, { date, taskId });
     const offline = state.cloudReady === false || state.online === false;
@@ -147,7 +165,9 @@ export function createCorrectionList({ getState, trigger }) {
 
   dateSelect.addEventListener('change', () => { date = dateSelect.value; taskId = ''; refresh(); });
   taskSelect.addEventListener('change', () => { taskId = taskSelect.value; refresh(); });
-  find('.cl-project').addEventListener('click', () => { projecting = !projecting; dialog.classList.toggle('cl-projecting', projecting); find('.cl-project').textContent = projecting ? '結束投影' : '投影模式'; find('.cl-project').setAttribute('aria-pressed', String(projecting)); });
+  editBtn.addEventListener('click',()=>{if(!writable(getState())||projecting)return;setEditing(!editing);refresh();});
+  undoBtn.addEventListener('click',async()=>{if(!editing||projecting||!writable(getState())||!canUndo?.(getState(),receipt))return;if(!confirm('復原上一筆訂正完成登記？'))return;const token=session,previous=receipt;pending=true;refresh();try{const result=await onUndo(previous);if(token!==session)return;receipt=null;editNote.textContent=result?.ok?'已復原上一筆。':'無法復原，資料可能已更新。';}catch{if(token===session)editNote.textContent='復原失敗。';}finally{if(token===session){pending=false;refresh();}}});
+  find('.cl-project').addEventListener('click', () => { if(pending||getState().busy)return;setEditing(false);projecting = !projecting; dialog.classList.toggle('cl-projecting', projecting); find('.cl-project').textContent = projecting ? '結束投影' : '投影模式'; find('.cl-project').setAttribute('aria-pressed', String(projecting)); refresh(); });
   find('.cl-close').addEventListener('click', close);
   find('.cl-return').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });

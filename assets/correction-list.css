@@ -271,3 +271,5 @@
  .cl-heading-actions { margin-left:0; }
  .cl-project { padding:8px 10px; font-size:.85rem; }
 }
+
+.cl-edit-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.cl-edit-tools button,.cl-done{border:1px solid #176c81;border-radius:9px;background:#fff;color:#176c81;font-weight:750;padding:8px 12px}.cl-edit[aria-pressed="true"],.cl-done{background:#176c81;color:#fff}.cl-edit-note{font-size:.9rem;color:#445667}.cl-projecting .cl-edit-tools,.cl-projecting .cl-done{display:none!important}.cl-done{font-size:.85rem;min-height:44px}.cl-task:has(.cl-done){align-items:center}
