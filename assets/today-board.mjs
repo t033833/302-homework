@@ -40,7 +40,7 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
         <span class="tb-sync" role="status"></span>
         <div class="tb-actions"><button type="button" class="tb-lock" aria-pressed="false">鎖定看板</button><button type="button" class="tb-fullscreen">全螢幕</button></div>
       </div>
-      <div class="tb-intro"><p>交好作業，點自己的座號打勾！</p><span>與作業登記系統同步 · 同時顯示三項作業</span></div>
+      <div class="tb-intro"><p>先點選要繳交的作業，再點自己的座號打勾！</p><span>只登記已繳交，完成與訂正由老師確認。</span></div><div class="tb-task-picks" role="group" aria-label="直接選擇作業"></div>
       <div class="tb-empty-all" hidden><p>這一天還沒有作業。</p><button type="button" class="tb-create">回教師端新增作業</button></div>
       <div class="tb-grid"></div>
       <footer class="tb-footer">
@@ -54,7 +54,7 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
   const find = selector => dialog.querySelector(selector);
   const shell = find('.tb-shell'), grid = find('.tb-grid'), dateInput = find('#tb-date');
   const sync = find('.tb-sync'), undoButton = find('.tb-undo'), lockButton = find('.tb-lock');
-  let day = taipeiDay(), owner = '', selection = null, receipt = null, pending = false;
+  let day = taipeiDay(), owner = '', selection = null, receipt = null, pending = false, focusedTask = '';
   let locked = false, clock = null, toastTimer = null, originalOverflow = '', openedFullscreen = false;
 
   function selectionKey() { return `302-today-board-v1:${owner}:${day}`; }
@@ -93,13 +93,13 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
   }
   function reset() {
     close();
-    selection = null; receipt = null; owner = ''; locked = false;
+    selection = null; receipt = null; owner = ''; locked = false; focusedTask = ''; find('.tb-task-picks').replaceChildren();
     grid.replaceChildren();
     sync.textContent = '';
   }
   function changeDay(next) {
     if (!validDay(next)) { dateInput.value = day; return; }
-    if (next !== day) receipt = null;
+    if (next !== day) { receipt = null; focusedTask = ''; }
     day = next;
     loadChoices(getState());
     persistChoices();
@@ -128,11 +128,11 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
     finally { pending = false; refresh(); }
   }
 
-  function renderCard(slot, candidates, state, focusTargets) {
+  function renderCard(slot, candidates, state, focusTargets, explicitTask = '') {
     const card = element('section', 'tb-card');
     card.dataset.tone = ['rose', 'mint', 'sky'][slot];
     card.setAttribute('aria-label', ['第一項作業', '第二項作業', '第三項作業'][slot]);
-    const task = candidates.find(item => item.id === selection[slot]);
+    const task = candidates.find(item => item.id === (explicitTask || selection[slot]));
     const top = element('div', 'tb-card-top');
     const label = element('label', 'tb-card-label', ['第一項作業', '第二項作業', '第三項作業'][slot]);
     label.htmlFor = `tb-task-${slot}`;
@@ -156,7 +156,7 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
       persistChoices(); refresh();
     });
     focusTargets.set(select.dataset.tbFocus, select);
-    card.append(top, select);
+    if(explicitTask&&task){ card.setAttribute('aria-label',task.subject+' '+task.name); card.append(element('h3','tb-task-title',task.subject+'｜'+task.name)); }else card.append(top, select);
     if (!task) {
       const empty = element('div', 'tb-empty-card');
       const icon = element('div', 'tb-empty-icon'); icon.innerHTML = icons.book;
@@ -212,8 +212,9 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
     const active = document.activeElement?.dataset?.tbFocus;
     const focusTargets = new Map();
     selection = boardSelection(state.data.tasks, day, selection);
-    if (receipt && !selection.includes(receipt.taskId)) receipt = null;
     const candidates = tasksOnDay(state.data.tasks, day);
+    if (focusedTask && !candidates.some(t=>t.id===focusedTask)) focusedTask='';
+    if (receipt && !(focusedTask ? receipt.taskId===focusedTask : selection.includes(receipt.taskId))) receipt = null;
     const unavailable = state.cloudReady === false || state.online === false;
     const saving = state.busy || pending;
     sync.dataset.state = unavailable ? 'offline' : saving ? 'saving' : 'ready';
@@ -231,19 +232,34 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
     undoButton.title = receipt ? `復原 ${receipt.index + 1} 號「${state.data.tasks.find(task => task.id === receipt.taskId)?.name || '作業'}」繳交登記` : '完成一筆登記後可使用';
     find('.tb-empty-all').hidden = !!candidates.length;
     find('.tb-create').disabled = !writable(state);
-    grid.replaceChildren(...[0, 1, 2].map(slot => renderCard(slot, candidates, state, focusTargets)));
+    const picks=find('.tb-task-picks');
+    const buttons=[];
+    const addPick=(id,label)=>{
+      const button=element('button','tb-task-pick',label);button.type='button';
+      button.dataset.tbFocus='pick:'+id;button.setAttribute('aria-pressed',String(focusedTask===id));button.disabled=!writable(state);
+      button.addEventListener('click',()=>{if(!writable(getState()))return;focusedTask=id;refresh()});
+      focusTargets.set(button.dataset.tbFocus,button);buttons.push(button);
+    };
+    addPick('','三欄看板');
+    for(const task of candidates)addPick(task.id,[task.subject,task.name].filter(Boolean).join('｜'));
+    picks.replaceChildren(...buttons);
+    picks.hidden=!candidates.length;
+    grid.classList.toggle('tb-single',!!focusedTask);
+    grid.replaceChildren(...(focusedTask?[renderCard(0,candidates,state,focusTargets,focusedTask)]:[0,1,2].map(slot=>renderCard(slot,candidates,state,focusTargets))));
     renderClock();
     const focusTarget = active && focusTargets.get(active);
     if (focusTarget && !focusTarget.disabled) focusTarget.focus({ preventScroll: true });
   }
 
-  function open() {
+  function openBoard(taskId='') {
     const state = getState();
     if (!readable(state) || state.busy) return;
     if (dialog.open) return;
     owner = state.owner;
     if (day !== taipeiDay()) receipt = null;
     day = taipeiDay();
+    if(taskId&&!tasksOnDay(state.data.tasks,day).some(t=>t.id===taskId))return;
+    focusedTask=taskId;
     loadChoices(state);
     originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -251,6 +267,9 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
     refresh();
     clock = setInterval(renderClock, 1000);
   }
+
+  function open(){openBoard()}
+  function openTask(taskId){if(typeof taskId==='string'&&taskId)openBoard(taskId)}
 
   find('.tb-close').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
@@ -280,5 +299,5 @@ export function createTodayBoard({ getState, onSubmit, onUndo, onCreate, trigger
   window.addEventListener('offline', refresh);
   trigger?.addEventListener('click', open);
   refresh();
-  return { open, close, reset, refresh };
+  return { open, openTask, close, reset, refresh };
 }
