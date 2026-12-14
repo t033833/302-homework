@@ -84,6 +84,31 @@
  .cp-shell{padding:8px}
 }
 
+
+/* Click a seat to view its homework details, without editing the records. */
+.cp-class-grid>li{display:flex;min-height:0;min-width:0;list-style:none}
+.cp-class-card{width:100%;height:100%;cursor:pointer;font:inherit;touch-action:manipulation}
+.cp-class-card:hover{filter:brightness(.96)}
+.cp-class-card:focus-visible,.cp-detail-back:focus-visible,.cp-detail-all:focus-visible{outline:3px solid #176c81;outline-offset:-3px}
+.cp-detail{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}
+.cp-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cp-detail-head h3{font-size:clamp(1.5rem,3vw,2.5rem);margin:0;color:#223044}
+.cp-detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cp-detail-back,.cp-detail-all{padding:8px 14px;border-radius:10px;min-height:40px}
+.cp-detail-back{background:#176c81;border:1px solid #176c81;color:white;font-weight:750}
+.cp-detail-scope{margin:0;color:#52677a;font-size:.95rem;line-height:1.4;overflow-wrap:anywhere}
+.cp-detail-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;flex:1;min-height:0;align-items:stretch}
+.cp-detail-group{--detail-bg:#fff5d5;--detail-border:#efd17e;--detail-ink:#79500c;background:var(--detail-bg);border:1px solid var(--detail-border);border-radius:14px;min-width:0;min-height:0;display:flex;flex-direction:column;padding:12px}
+.cp-detail-group[data-status="缺交"]{--detail-bg:#fce8e6;--detail-border:#e9a5a0;--detail-ink:#963730}
+.cp-detail-group h4{color:var(--detail-ink);margin:0 0 10px;font-size:clamp(1.15rem,2.1vw,1.8rem)}
+.cp-detail-list{list-style:none;display:flex;flex-direction:column;gap:7px;padding:0;margin:0;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.cp-detail-item{background:#ffffffd9;border:1px solid var(--detail-border);border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.cp-detail-item small{color:#52677a;font-size:.82rem}
+.cp-detail-item strong{font-size:clamp(.95rem,1.6vw,1.3rem);color:#26394b}
+.cp-detail-empty{padding:16px 8px;text-align:center;color:var(--detail-ink);font-weight:650}
+@media(min-width:850px) and (min-height:480px){.cp-detail-columns{overflow:hidden}.cp-detail-group{overflow:hidden}}
+@media(max-width:849px){.cp-detail-columns{grid-template-columns:1fr}.cp-detail-list{max-height:48vh}.cp-detail-group{min-height:120px}}
+
 /* Teacher-only homework reward points, derived from each task record. */
 .points-panel summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:19px;font-weight:750;color:#183650;list-style:none}
 .points-panel summary::-webkit-details-marker{display:none}
@@ -127,7 +152,7 @@
 .tb-single .tb-seat{max-width:68px;font-size:1.55rem}
 @media(min-width:960px) and (max-height:760px){.tb-single .tb-seat{max-width:48px;font-size:1.2rem}.tb-single .tb-seats{max-width:340px;gap:5px}.tb-single .tb-card{padding:10px 18px}.tb-task-picks .tb-task-pick{min-height:34px;padding:5px 10px}.tb-task-picks{gap:5px;margin-bottom:8px}}
 @media(max-width:550px){.daily-submit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-submit-task{padding:9px}.tb-single .tb-card{padding:12px}.tb-task-picks .tb-task-pick{font-size:.9rem}}
-</style><header><h1>302 作業管理室</h1><p>缺交追蹤 · 訂正管理 · 補交確認 · 家長通知</p></header><section class="panel" style="max-width:1060px;margin:16px auto"><div class="row"><button id="login" class="primary">Google 帳號登入</button><button id="logout" hidden>登出</button><button id="importLocal" hidden>匯入舊版本機紀錄</button><span id="sync">請登入教師帳號</span></div></section><main id="workspace" hidden><div class="panel noprint" id="dailySubmitPanel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0 0 5px">📚 今日作業繳交</h2><small id="dailySubmitDate"></small></div><button type="button" id="openTodayBoard" class="primary" disabled>今日三欄繳交看板</button></div><p class="muted" style="margin:10px 0">交好作業，先點選作業，再點自己的座號。請由老師確認完成與訂正。</p><div class="daily-submit-grid" id="dailySubmitTasks"></div><small id="dailySubmitStatus" role="status"></small></div><div class="panel noprint"><h2>① 建立作業</h2><div class="row"><div><label>指定日期</label><input id="date" type="date" aria-describedby="assignmentWeek"><small id="assignmentWeek" style="display:block;margin-top:4px"></small></div><div><label>科目</label><select id="subject"><option>國語</option><option>數學</option><option>社會</option><option>自然</option><option>英語</option><option>其他</option></select></div><div><label>作業名稱</label><input id="name" placeholder="例：數習第52頁"></div><button class="primary" id="add">＋ 新增作業</button></div></div><div class="panel"><h2>全班待處理總覽</h2><div class="stats" id="stats"></div></div><details class="panel noprint points-panel" id="homeworkPointsPanel"><summary>作業積分總覽</summary><p class="points-note">每人起始 60 分｜作業日期當日直接完成 +5 分／樣｜登記待訂正當日完成 +5 分（不重複加分）｜日後訂正完成 +0 分｜每逾一天未訂正 −0.1 分／樣（含週末、完成當日；完成後停止扣分）｜缺交 −1 分／樣。逾期扣分自 2026/12/11 起給予一天緩衝，既有待訂正最早自 12/12 扣分。已繳交、待訂正及未檢查本身不加分；曾缺交的扣分保留。誤登可先改回未檢查，清除該筆積分後重新登記。積分為班級鼓勵用途，非正式學科成績。</p><div class="row"><small id="pointsSync" role="status"></small><button type="button" id="pointsCsv">匯出積分 CSV</button></div><section class="week-points" aria-labelledby="weekPointsTitle"><h3 id="weekPointsTitle">每週加扣分總計與排行榜</h3><div class="row"><label for="pointsWeek" style="margin:0">統計週次</label><select id="pointsWeek"><option value="current">本週</option></select><label for="pointsOrder" style="margin:0">排列</label><select id="pointsOrder"><option value="rank">本週排行榜</option><option value="seat">依座號</option></select><button id="weekPointsCsv" type="button">匯出本週／所選週 CSV</button></div><p class="week-point-note">週一至週日（臺灣時間），依實際完成、缺交登記及每個逾期日分週統計；同分並列，週積分不含起始60分。排行榜僅教師可見。更正或刪除作業時，統計會依目前有效紀錄重算。</p><div class="week-point-stats"><div class="week-point-stat">全班加分<strong class="points-plus" id="weekAdded">0</strong></div><div class="week-point-stat">全班扣分<strong class="points-minus" id="weekDeducted">0</strong></div><div class="week-point-stat">全班淨得分<strong id="weekNet">0</strong></div></div><p class="week-point-note" id="weekPointsWarning" role="status"></p><div class="scroll"><table class="points-table"><thead><tr><th>排名</th><th>學生</th><th>當日作業 +5</th><th>當日訂正 +5</th><th>日後訂正 +0</th><th>加分合計</th><th>缺交扣分</th><th>逾期訂正扣分</th><th>本週淨得分</th></tr></thead><tbody id="weekPointsRows"></tbody></table></div></section><h3 style="font-size:17px;margin:18px 0 8px">累積積分（起始60分）</h3><div class="scroll"><table class="points-table"><thead><tr><th>學生</th><th>起始</th><th>當日作業 +5</th><th>當日訂正 +5</th><th>日後訂正 +0</th><th>缺交扣分</th><th>逾期訂正扣分</th><th>目前積分</th></tr></thead><tbody id="pointsRows"></tbody></table></div></details><div class="panel noprint" id="classProjectionPanel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0 0 6px">即時班級投影</h2><small>缺交／待訂正座號 · 適合教室大螢幕 · 唯讀即時更新</small></div><button type="button" class="primary" id="openClassProjection" disabled>開啟班級投影</button></div></div><div class="panel noprint"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">② 快速登記</h2><div class="row"><button type="button" id="openCorrectionList" disabled>待訂正座號清單</button></div></div><div class="row task-sort-tools"><label for="taskSort">作業排序</label><select id="taskSort"><option value="newest">日期：新到舊</option><option value="oldest">日期：舊到新</option><option value="manual">自訂順序（同週）</option></select><button type="button" id="taskUp" title="同週內上移作業">↑ 上移</button><button type="button" id="taskDown" title="同週內下移作業">↓ 下移</button><span id="taskOrderHint" class="muted" role="status"></span></div><div class="row"><select id="task" aria-label="依週次選擇作業"></select><button id="all">全班標為已繳交（僅未檢查）</button><button id="del" class="danger">刪除本作業</button></div><p class="muted">先選擇登記模式，再點學生座號。點同一學生可更新狀態。</p><div class="row" id="modes"></div><p id="current"></p><div class="students" id="students"></div></div><div class="panel"><h2>③ 作業追蹤清單</h2><div class="row noprint"><select id="filter"><option>待處理</option><option>缺交</option><option>待訂正</option><option>已完成</option><option>已繳交</option><option>全部紀錄</option></select><select id="person"></select><label for="trackSort" style="margin:0;font-size:inherit">排序</label><select id="trackSort"><option value="newest">日期：新到舊</option><option value="oldest">日期：舊到新</option><option value="manual">自訂順序（同週）</option></select><button id="parentNotice" class="primary">一鍵生成家長通知</button><label for="wordWeek" style="margin:0;font-size:inherit">Word 週次</label><select id="wordWeek" aria-label="Word 通知列印週次"><option value="current">本週</option><option value="all">全部週次</option></select><button id="classWord" class="primary">全班通知 Word</button><button id="classLabelWord" class="primary" type="button">精臣 40×30 Word</button><button id="classLabelExcel" class="primary" type="button">精臣 40×30 手機 Excel</button><button id="csv">匯出 CSV</button><button onclick="window.print()">列印清單</button></div><p class="muted" id="count"></p><div class="scroll"><table><thead><tr><th>學生</th><th>日期</th><th>科目／作業</th><th>狀態</th><th>最後更新</th><th class="noprint">操作</th></tr></thead><tbody id="records"></tbody></table></div></div><div class="panel noprint"><h2>資料管理</h2><div class="row"><button id="codeAccess" class="primary">個人專屬查詢碼</button><button id="parentAccess" class="primary">家長查詢權限</button><button id="roster">編輯學生姓名</button><button id="backup">備份 JSON</button><button id="restore">還原備份</button><input id="file" type="file" accept=".json" hidden></div><p class="muted">資料同步至教師帳號的雲端空間。請定期備份，勿將學生資料公開上傳。</p></div><footer>302 CLASSROOM · 教師專用</footer></main><dialog id="dlg"><h2>編輯學生名單</h2><p>依座號順序，每行一位學生，共25行。</p><textarea id="names"></textarea><div class="row"><button id="saveNames" class="primary">儲存</button><button onclick="document.getElementById('dlg').close()">取消</button></div></dialog><dialog id="noticeDlg"><h2>家長作業提醒</h2><p class="muted">僅列出所選學生目前尚未完成的缺交及待訂正作業，不受清單狀態篩選影響。請確認後再傳送。</p><label for="noticeText">通知文字（可自行修改）</label><textarea id="noticeText"></textarea><div class="row"><button id="copyNotice" class="primary">複製通知文字</button><button id="closeNotice">關閉</button><span id="noticeFeedback" role="status"></span></div></dialog><dialog id="accessDlg"><h2>家長查詢權限</h2><p>每個座號可填多個 Google 電子郵件（以逗號分隔）。同一帳號只能對應一位學生。清空欄位並儲存即可撤銷權限。請確認帳號確屬該生本人或監護人。</p><div class="row"><button id="importAccounts">批次匯入學生帳號 JSON</button><input id="accountsFile" type="file" accept=".json" hidden></div><div id="accessFields"></div><p><a href="parent.html" target="_blank" rel="noopener">開啟家長專用頁面</a></p><div class="row"><button id="saveAccess" class="primary">儲存並同步</button><button id="closeAccess">取消</button></div></dialog><dialog id="codeDlg"><h2>個人專屬查詢碼</h2><p>每位學生獨立隨機查詢碼。請先儲存並同步，再複製個別 LINE 通知。重設或撤銷後舊碼失效。只可私下交付該生家長，禁止在群組或圖文選單填入個人專屬連結。</p><div class="row"><button id="generateAll">產生尚未設定的查詢碼</button></div><div id="codeFields"></div><div class="row"><button id="saveCodes" class="primary">儲存並同步</button><button id="cancelCodes">關閉／放棄變更</button></div></dialog><dialog id="classProjection" class="cp-dialog" aria-labelledby="cpTitle"><div class="cp-shell"><div class="cp-head"><h2 id="cpTitle">302 班級作業提醒</h2><div class="row"><button id="cpClean" type="button" aria-pressed="false">純投影模式</button><button id="cpFull" type="button">全螢幕</button><button id="cpClose" type="button">返回管理室</button></div></div><div class="cp-controls"><div><label for="cpKind">投影類別</label><select id="cpKind"><option value="待訂正">待訂正</option><option value="缺交">尚未繳交</option><option value="both">兩者同時顯示</option></select></div><div><label for="cpDate">作業日期</label><select id="cpDate"></select></div><div><label for="cpTask">指定作業</label><select id="cpTask"></select></div><label class="cp-check"><input type="checkbox" id="cpNames">顯示姓名（選用）</label><label class="cp-check"><input type="checkbox" id="cpPendingOnly">僅顯示待處理座號</label></div><div class="cp-scope" id="cpScope"></div><p class="cp-sync" id="cpSync" role="status"></p><div id="cpGroups"></div><small>請完成作業後交老師確認。清單僅供班內提醒。</small></div></dialog><script type="module">
+</style><header><h1>302 作業管理室</h1><p>缺交追蹤 · 訂正管理 · 補交確認 · 家長通知</p></header><section class="panel" style="max-width:1060px;margin:16px auto"><div class="row"><button id="login" class="primary">Google 帳號登入</button><button id="logout" hidden>登出</button><button id="importLocal" hidden>匯入舊版本機紀錄</button><span id="sync">請登入教師帳號</span></div></section><main id="workspace" hidden><div class="panel noprint" id="dailySubmitPanel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0 0 5px">📚 今日作業繳交</h2><small id="dailySubmitDate"></small></div><button type="button" id="openTodayBoard" class="primary" disabled>今日三欄繳交看板</button></div><p class="muted" style="margin:10px 0">交好作業，先點選作業，再點自己的座號。請由老師確認完成與訂正。</p><div class="daily-submit-grid" id="dailySubmitTasks"></div><small id="dailySubmitStatus" role="status"></small></div><div class="panel noprint"><h2>① 建立作業</h2><div class="row"><div><label>指定日期</label><input id="date" type="date" aria-describedby="assignmentWeek"><small id="assignmentWeek" style="display:block;margin-top:4px"></small></div><div><label>科目</label><select id="subject"><option>國語</option><option>數學</option><option>社會</option><option>自然</option><option>英語</option><option>其他</option></select></div><div><label>作業名稱</label><input id="name" placeholder="例：數習第52頁"></div><button class="primary" id="add">＋ 新增作業</button></div></div><div class="panel"><h2>全班待處理總覽</h2><div class="stats" id="stats"></div></div><details class="panel noprint points-panel" id="homeworkPointsPanel"><summary>作業積分總覽</summary><p class="points-note">每人起始 60 分｜作業日期當日直接完成 +5 分／樣｜登記待訂正當日完成 +5 分（不重複加分）｜日後訂正完成 +0 分｜每逾一天未訂正 −0.1 分／樣（含週末、完成當日；完成後停止扣分）｜缺交 −1 分／樣。逾期扣分自 2026/12/11 起給予一天緩衝，既有待訂正最早自 12/12 扣分。已繳交、待訂正及未檢查本身不加分；曾缺交的扣分保留。誤登可先改回未檢查，清除該筆積分後重新登記。積分為班級鼓勵用途，非正式學科成績。</p><div class="row"><small id="pointsSync" role="status"></small><button type="button" id="pointsCsv">匯出積分 CSV</button></div><section class="week-points" aria-labelledby="weekPointsTitle"><h3 id="weekPointsTitle">每週加扣分總計與排行榜</h3><div class="row"><label for="pointsWeek" style="margin:0">統計週次</label><select id="pointsWeek"><option value="current">本週</option></select><label for="pointsOrder" style="margin:0">排列</label><select id="pointsOrder"><option value="rank">本週排行榜</option><option value="seat">依座號</option></select><button id="weekPointsCsv" type="button">匯出本週／所選週 CSV</button></div><p class="week-point-note">週一至週日（臺灣時間），依實際完成、缺交登記及每個逾期日分週統計；同分並列，週積分不含起始60分。排行榜僅教師可見。更正或刪除作業時，統計會依目前有效紀錄重算。</p><div class="week-point-stats"><div class="week-point-stat">全班加分<strong class="points-plus" id="weekAdded">0</strong></div><div class="week-point-stat">全班扣分<strong class="points-minus" id="weekDeducted">0</strong></div><div class="week-point-stat">全班淨得分<strong id="weekNet">0</strong></div></div><p class="week-point-note" id="weekPointsWarning" role="status"></p><div class="scroll"><table class="points-table"><thead><tr><th>排名</th><th>學生</th><th>當日作業 +5</th><th>當日訂正 +5</th><th>日後訂正 +0</th><th>加分合計</th><th>缺交扣分</th><th>逾期訂正扣分</th><th>本週淨得分</th></tr></thead><tbody id="weekPointsRows"></tbody></table></div></section><h3 style="font-size:17px;margin:18px 0 8px">累積積分（起始60分）</h3><div class="scroll"><table class="points-table"><thead><tr><th>學生</th><th>起始</th><th>當日作業 +5</th><th>當日訂正 +5</th><th>日後訂正 +0</th><th>缺交扣分</th><th>逾期訂正扣分</th><th>目前積分</th></tr></thead><tbody id="pointsRows"></tbody></table></div></details><div class="panel noprint" id="classProjectionPanel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0 0 6px">即時班級投影</h2><small>缺交／待訂正座號 · 適合教室大螢幕 · 唯讀即時更新</small></div><button type="button" class="primary" id="openClassProjection" disabled>開啟班級投影</button></div></div><div class="panel noprint"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">② 快速登記</h2><div class="row"><button type="button" id="openCorrectionList" disabled>待訂正座號清單</button></div></div><div class="row task-sort-tools"><label for="taskSort">作業排序</label><select id="taskSort"><option value="newest">日期：新到舊</option><option value="oldest">日期：舊到新</option><option value="manual">自訂順序（同週）</option></select><button type="button" id="taskUp" title="同週內上移作業">↑ 上移</button><button type="button" id="taskDown" title="同週內下移作業">↓ 下移</button><span id="taskOrderHint" class="muted" role="status"></span></div><div class="row"><select id="task" aria-label="依週次選擇作業"></select><button id="all">全班標為已繳交（僅未檢查）</button><button id="del" class="danger">刪除本作業</button></div><p class="muted">先選擇登記模式，再點學生座號。點同一學生可更新狀態。</p><div class="row" id="modes"></div><p id="current"></p><div class="students" id="students"></div></div><div class="panel"><h2>③ 作業追蹤清單</h2><div class="row noprint"><select id="filter"><option>待處理</option><option>缺交</option><option>待訂正</option><option>已完成</option><option>已繳交</option><option>全部紀錄</option></select><select id="person"></select><label for="trackSort" style="margin:0;font-size:inherit">排序</label><select id="trackSort"><option value="newest">日期：新到舊</option><option value="oldest">日期：舊到新</option><option value="manual">自訂順序（同週）</option></select><button id="parentNotice" class="primary">一鍵生成家長通知</button><label for="wordWeek" style="margin:0;font-size:inherit">Word 週次</label><select id="wordWeek" aria-label="Word 通知列印週次"><option value="current">本週</option><option value="all">全部週次</option></select><button id="classWord" class="primary">全班通知 Word</button><button id="classLabelWord" class="primary" type="button">精臣 40×30 Word</button><button id="classLabelExcel" class="primary" type="button">精臣 40×30 手機 Excel</button><button id="csv">匯出 CSV</button><button onclick="window.print()">列印清單</button></div><p class="muted" id="count"></p><div class="scroll"><table><thead><tr><th>學生</th><th>日期</th><th>科目／作業</th><th>狀態</th><th>最後更新</th><th class="noprint">操作</th></tr></thead><tbody id="records"></tbody></table></div></div><div class="panel noprint"><h2>資料管理</h2><div class="row"><button id="codeAccess" class="primary">個人專屬查詢碼</button><button id="parentAccess" class="primary">家長查詢權限</button><button id="roster">編輯學生姓名</button><button id="backup">備份 JSON</button><button id="restore">還原備份</button><input id="file" type="file" accept=".json" hidden></div><p class="muted">資料同步至教師帳號的雲端空間。請定期備份，勿將學生資料公開上傳。</p></div><footer>302 CLASSROOM · 教師專用</footer></main><dialog id="dlg"><h2>編輯學生名單</h2><p>依座號順序，每行一位學生，共25行。</p><textarea id="names"></textarea><div class="row"><button id="saveNames" class="primary">儲存</button><button onclick="document.getElementById('dlg').close()">取消</button></div></dialog><dialog id="noticeDlg"><h2>家長作業提醒</h2><p class="muted">僅列出所選學生目前尚未完成的缺交及待訂正作業，不受清單狀態篩選影響。請確認後再傳送。</p><label for="noticeText">通知文字（可自行修改）</label><textarea id="noticeText"></textarea><div class="row"><button id="copyNotice" class="primary">複製通知文字</button><button id="closeNotice">關閉</button><span id="noticeFeedback" role="status"></span></div></dialog><dialog id="accessDlg"><h2>家長查詢權限</h2><p>每個座號可填多個 Google 電子郵件（以逗號分隔）。同一帳號只能對應一位學生。清空欄位並儲存即可撤銷權限。請確認帳號確屬該生本人或監護人。</p><div class="row"><button id="importAccounts">批次匯入學生帳號 JSON</button><input id="accountsFile" type="file" accept=".json" hidden></div><div id="accessFields"></div><p><a href="parent.html" target="_blank" rel="noopener">開啟家長專用頁面</a></p><div class="row"><button id="saveAccess" class="primary">儲存並同步</button><button id="closeAccess">取消</button></div></dialog><dialog id="codeDlg"><h2>個人專屬查詢碼</h2><p>每位學生獨立隨機查詢碼。請先儲存並同步，再複製個別 LINE 通知。重設或撤銷後舊碼失效。只可私下交付該生家長，禁止在群組或圖文選單填入個人專屬連結。</p><div class="row"><button id="generateAll">產生尚未設定的查詢碼</button></div><div id="codeFields"></div><div class="row"><button id="saveCodes" class="primary">儲存並同步</button><button id="cancelCodes">關閉／放棄變更</button></div></dialog><dialog id="classProjection" class="cp-dialog" aria-labelledby="cpTitle"><div class="cp-shell"><div class="cp-head"><h2 id="cpTitle">302 班級作業提醒</h2><div class="row"><button id="cpClean" type="button" aria-pressed="false">純投影模式</button><button id="cpFull" type="button">全螢幕</button><button id="cpClose" type="button">返回管理室</button></div></div><div class="cp-controls"><div><label for="cpKind">投影類別</label><select id="cpKind"><option value="待訂正">待訂正</option><option value="缺交">尚未繳交</option><option value="both">兩者同時顯示</option></select></div><div><label for="cpDate">作業日期</label><select id="cpDate"></select></div><div><label for="cpTask">指定作業</label><select id="cpTask"></select></div><label class="cp-check"><input type="checkbox" id="cpNames">顯示姓名（選用）</label><label class="cp-check"><input type="checkbox" id="cpPendingOnly">僅顯示待處理座號</label></div><div class="cp-scope" id="cpScope"></div><p class="cp-sync" id="cpSync" role="status"></p><div id="cpGroups"></div><small>點選座號即可查看缺交與待訂正明細。請完成後交老師確認，清單僅供班內提醒。</small></div></dialog><script type="module">
 import {createCorrectionList} from './assets/correction-list.mjs';
 import {createTodayBoard} from './assets/today-board.mjs?v=20261214-1';
 import {prepareSubmission,canUndoSubmission} from './assets/today-board-core.mjs';
@@ -533,15 +558,28 @@ function projectionSeats(groups,names,kind,onlyPending,hasTasks){
     return {seat,name:typeof names?.[i]==="string"?names[i]:"",m,c,state,label};
   }).filter(s=>!onlyPending||s.m||s.c);
 }
+function projectionStudentTasks(data,seat,date="",taskId=""){
+  const result={缺交:[],待訂正:[]};
+  if(!Number.isInteger(seat)||seat<1||seat>25)return result;
+  for(const task of Array.isArray(data?.tasks)?data.tasks:[]){
+    if(!task||typeof task.id!=="string"||(date&&task.date!==date)||(taskId&&task.id!==taskId))continue;
+    const status=task.records?.[seat-1]?.s;
+    if(status!=="缺交"&&status!=="待訂正")continue;
+    result[status].push({date:String(task.date||""),subject:String(task.subject||""),name:String(task.name||"")});
+  }
+  for(const list of Object.values(result))list.sort((a,b)=>a.date.localeCompare(b.date)||a.subject.localeCompare(b.subject,"zh-TW")||a.name.localeCompare(b.name,"zh-TW"));
+  return result;
+}
 function createClassProjection(){
   const dialog=$('classProjection'), trigger=$('openClassProjection'), dateSel=$('cpDate'), taskSel=$('cpTask'), kindSel=$('cpKind'), names=$('cpNames'), pendingOnly=$('cpPendingOnly'), clean=$('cpClean'), sync=$('cpSync'), area=$('cpGroups');
-  let owner='', date='', taskId='', requestedFull=false;
+  let owner='', date='', taskId='', requestedFull=false, detailSeat=0, returnSeat=0;
   const readable=state=>!!(state.ready&&state.owner&&state.data);
   function elem(tag, cls, value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el}
   function close(){
     if(dialog.open)dialog.close();
     if(requestedFull&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
     requestedFull=false;
+    detailSeat=0;returnSeat=0;
     names.checked=false;
     dialog.classList.remove('cp-clean');clean.setAttribute('aria-pressed','false');clean.textContent='純投影模式';
     area.replaceChildren();sync.textContent='';
@@ -572,14 +610,53 @@ function createClassProjection(){
     if(!seats.length){section.append(elem('div','cp-empty',hasTasks?'目前沒有符合條件的待處理紀錄。':'此範圍沒有作業，請切換日期或作業。'));return section}
     const grid=elem('ol','cp-class-grid');
     for(const student of seats){
-      const card=elem('li','cp-class-card');card.dataset.state=student.state;
-      card.setAttribute('aria-label',student.seat+' 號，'+student.label);
+      const item=elem('li','');const card=elem('button','cp-class-card');card.type='button';card.dataset.state=student.state;card.dataset.cpSeat=String(student.seat);
+      card.setAttribute('aria-label',student.seat+' 號，'+student.label+'，點選查看明細');
       card.append(elem('span','cp-class-seat',String(student.seat).padStart(2,'0')));
       if(names.checked&&student.name)card.append(elem('span','cp-class-name',student.name));
       card.append(elem('span','cp-class-status',student.label));
-      grid.append(card);
+      card.addEventListener('click',()=>{detailSeat=student.seat;returnSeat=student.seat;refresh();area.querySelector('.cp-detail-back')?.focus({preventScroll:true});});
+      item.append(card);grid.append(item);
     }
     section.append(grid);return section;
+  }
+
+  function backToClass(){
+    detailSeat=0;const seat=returnSeat;returnSeat=0;refresh();
+    area.querySelector('[data-cp-seat="'+seat+'"]')?.focus({preventScroll:true});
+  }
+  function drawStudentDetail(data,seat){
+    const details=projectionStudentTasks(data,seat,date,taskId);
+    const section=elem('section','cp-detail'),head=elem('div','cp-detail-head'),actions=elem('div','cp-detail-actions');
+    const rawName=data.names?.[seat-1];
+    const name=names.checked&&typeof rawName==='string'&&rawName.trim()?' '+rawName:'';
+    head.append(elem('h3','',String(seat).padStart(2,'0')+' 號'+name+'｜作業明細'));
+    const back=elem('button','cp-detail-back','← 返回全班座號');back.type='button';back.addEventListener('click',backToClass);
+    if(date||taskId){
+      const all=elem('button','cp-detail-all','查看全部日期作業');all.type='button';
+      all.addEventListener('click',()=>{date='';taskId='';refresh();area.querySelector('.cp-detail-back')?.focus({preventScroll:true});});
+      actions.append(all);
+    }
+    actions.append(back);head.append(actions);section.append(head);
+    section.append(elem('p','cp-detail-scope',$('cpScope').textContent+' · 同時列出缺交與待訂正，僅供查看'));
+    const columns=elem('div','cp-detail-columns');
+    for(const status of ['缺交','待訂正']){
+      const group=elem('section','cp-detail-group');group.dataset.status=status;
+      const list=details[status],title=status==='缺交'?'尚未繳交':'待訂正';
+      group.append(elem('h4','',title+'（'+list.length+' 項）'));
+      if(!list.length)group.append(elem('p','cp-detail-empty','此範圍沒有'+title+'作業。'));
+      else{
+        const ul=elem('ul','cp-detail-list');
+        for(const task of list){
+          const li=elem('li','cp-detail-item');
+          li.append(elem('small','',task.date?dateWithWeekday(task.date):'未指定日期'),elem('strong','',[task.subject,task.name].filter(Boolean).join('｜')||'未命名作業'));
+          ul.append(li);
+        }
+        group.append(ul);
+      }
+      columns.append(group);
+    }
+    section.append(columns);return section;
   }
   function refresh(){
     const state=todayBoardState();
@@ -595,15 +672,18 @@ function createClassProjection(){
     const chosen=taskId?candidates.find(t=>t.id===taskId):null;
     $('cpScope').textContent=(date===taipeiWordDay()?'今日 '+date:date||'全部日期')+' · '+(taskId?(chosen?[chosen.subject,chosen.name].filter(Boolean).join('／'):'原選作業已不存在'):'全部作業');
     const groups=projectionGroups(state.data,date,taskId);
-    area.replaceChildren(drawClass(groups,state.data.names,!!candidates.length&&(!taskId||!!chosen)));
+    const oldScroll=detailSeat?[...area.querySelectorAll('.cp-detail-list')].map(el=>el.scrollTop):[];
+    const focusedBack=document.activeElement?.classList?.contains('cp-detail-back');
+    area.replaceChildren(detailSeat?drawStudentDetail(state.data,detailSeat):drawClass(groups,state.data.names,!!candidates.length&&(!taskId||!!chosen)));
+    if(detailSeat){area.querySelectorAll('.cp-detail-list').forEach((el,i)=>{el.scrollTop=oldScroll[i]||0});if(focusedBack)area.querySelector('.cp-detail-back')?.focus({preventScroll:true});}
   }
-  trigger.addEventListener('click',()=>{const state=todayBoardState();if(!readable(state)||state.busy||dialog.open)return;owner=state.owner;names.checked=false;pendingOnly.checked=false;date='';taskId='';kindSel.value='both';dialog.showModal();refresh()});
+  trigger.addEventListener('click',()=>{const state=todayBoardState();if(!readable(state)||state.busy||dialog.open)return;owner=state.owner;detailSeat=0;returnSeat=0;names.checked=false;pendingOnly.checked=false;date='';taskId='';kindSel.value='both';dialog.showModal();refresh()});
   dateSel.addEventListener('change',()=>{date=dateSel.value;taskId='';refresh()});
   taskSel.addEventListener('change',()=>{taskId=taskSel.value;refresh()});
   kindSel.addEventListener('change',refresh);names.addEventListener('change',refresh);pendingOnly.addEventListener('change',refresh);
   clean.addEventListener('click',()=>{const on=dialog.classList.toggle('cp-clean');clean.setAttribute('aria-pressed',String(on));clean.textContent=on?'顯示篩選工具':'純投影模式'});
   $('cpClose').addEventListener('click',close);
-  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
+  dialog.addEventListener('cancel',e=>{e.preventDefault();if(detailSeat)backToClass();else close()});
   $('cpFull').addEventListener('click',async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();requestedFull=false}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();requestedFull=true}else throw Error('unsupported')}catch{alert('目前瀏覽器不支援全螢幕，仍可使用投影清單。')}});
   document.addEventListener('fullscreenchange',()=>{$('cpFull').textContent=document.fullscreenElement?'離開全螢幕':'全螢幕';if(!document.fullscreenElement)requestedFull=false});
   window.addEventListener('online',refresh);window.addEventListener('offline',refresh);
