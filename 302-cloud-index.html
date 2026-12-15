@@ -177,14 +177,14 @@
 @media print{.track-seat-panel{display:none!important}}
 
 /* Student tracking popup: teacher-only actions, no change to the existing save path. */
-#trackDetailDlg{box-sizing:border-box;width:min(1050px,94vw);max-width:94vw;max-height:90dvh;padding:0;border:1px solid #ccd6df;border-radius:16px;color:#183650;background:white;overflow:hidden}
+#trackDetailDlg{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(1050px,94vw);max-width:94vw;height:82vh;height:82dvh;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid #ccd6df;border-radius:16px;color:#183650;background:white;overflow:hidden}
 #trackDetailDlg::backdrop{background:#172c42a0}
-#trackDetailDlg[open]{display:flex;flex-direction:column}
+#trackDetailDlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch}
 .track-detail-header{padding:16px 20px 12px;border-bottom:1px solid #e1e7ed;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .track-detail-header h2{font-size:clamp(1.4rem,2.8vw,2rem);margin:0}
 .track-detail-header p{font-size:.9rem;margin:5px 0 0;color:#52677a}
 .track-detail-header button{min-height:40px}
-.track-detail-body{overflow:auto;overscroll-behavior:contain;padding:14px 20px;min-height:0;flex:1}
+.track-detail-body{box-sizing:border-box;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 20px;min-height:0;min-width:0;touch-action:pan-y}
 .track-detail-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .track-detail-group{--td-bg:#fff5d5;--td-border:#efd17e;--td-ink:#79500c;background:var(--td-bg);border:1px solid var(--td-border);border-radius:12px;padding:12px;min-width:0}
 .track-detail-group[data-kind=missing]{--td-bg:#fce8e6;--td-border:#e9a5a0;--td-ink:#963730}
@@ -200,7 +200,8 @@
 .track-detail-footer{border-top:1px solid #e1e7ed;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff}
 .track-detail-footer small{color:#52677a;line-height:1.5}
 .track-detail-footer button{min-height:40px}
-@media(max-width:700px){.track-detail-columns{grid-template-columns:1fr}.track-detail-header,.track-detail-body,.track-detail-footer{padding:10px 12px}}
+@media(max-width:700px){#trackDetailDlg{height:90vh;height:90dvh}.track-detail-columns{grid-template-columns:1fr}.track-detail-header,.track-detail-body,.track-detail-footer{padding:10px 12px}}
+@media(max-height:480px){#trackDetailDlg{height:calc(100vh - 12px);height:calc(100dvh - 12px)}.track-detail-header,.track-detail-footer{padding:6px 12px}.track-detail-header h2{font-size:1.2rem}.track-detail-header p{margin:2px 0 0}.track-detail-header button,.track-detail-footer button{min-height:32px;padding:5px 8px}.track-detail-body{padding:8px 12px}}
 @media print{#trackDetailDlg{display:none!important}}
 
 /* Seat-order points projection, read-only, no public ranking or names. */
